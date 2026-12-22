@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#111111">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Cuisson MIYO">
+<meta name="application-name" content="Cuisson MIYO">
+<title>Programmes de cuisson MIYO zircone</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#eef0ef; --panel2:#f7f7f5; --ink:#1c1c1c; --muted:#5c5c5c;
+    --line:#d8dcd9; --black:#111111; --grey:#7d7d7d; --yellow:#f2c200; --blue:#1499d6;
+    --red:#e30613; --orange:#f26522; --ok:#177245; --warn-bg:#fff6d6; --warn-line:#e3b505;
+    --alert-bg:#fdecec; --alert-line:#e30613;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141414; --panel:#222422; --panel2:#1b1d1b; --ink:#f2f2f0; --muted:#b9bdb9;
+      --line:#3a3e3a; --black:#000000; --warn-bg:#3a3212; --alert-bg:#3d1717; }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;line-height:1.45;
+    padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  button,input{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px}
+
+  /* Bandeau noir, esprit Jensen : noir / blanc / jaune flamme / point rouge */
+  .hero{background:var(--black);color:#fff;padding:26px 0 22px;border-bottom:6px solid var(--yellow)}
+  .hero .kicker{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:#cfcfcf;margin:0 0 6px}
+  .hero h1{margin:0;font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+  .hero h1 .dot{color:var(--red)}
+  .hero p{margin:10px 0 0;color:#e6e6e6;max-width:36rem}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{border:1px solid #555;color:#fff;padding:6px 12px;font-size:.9rem;border-radius:999px}
+  .chip b{color:var(--yellow);font-weight:700}
+
+  section{margin:28px 0}
+  h2{font-size:1.25rem;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .num{background:var(--ink);color:var(--bg);width:30px;height:30px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;font-size:1rem;flex:none}
+  .hint{color:var(--muted);margin:0 0 14px}
+
+  .furnaces{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:480px){.furnaces{gap:8px}.furnace{padding:14px 4px 11px}.furnace .model{font-size:1.25rem}.furnace .sub{font-size:.75rem}}
+  .furnace{background:var(--panel);border:2px solid var(--line);color:var(--ink);
+    padding:16px 10px 13px;text-align:center;border-radius:4px}
+  .furnace .model{display:block;font-size:1.45rem;font-weight:800;letter-spacing:.01em}
+  .furnace .sub{display:block;font-size:.82rem;color:var(--muted);margin-top:3px;min-height:2.2em}
+  .furnace[aria-pressed="true"]{background:var(--black);color:#fff;border-color:var(--black);
+    box-shadow:inset 0 -6px 0 var(--yellow)}
+  .furnace[aria-pressed="true"] .sub{color:#d8d8d8}
+
+  /* Étalonnage du four : correction de la température finale, T2 et V22 seulement */
+  .calib{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 16px;margin-top:12px}
+  .calib-title{margin:0;font-weight:800;font-size:1.05rem}
+  .calib .hint{margin:4px 0 6px}
+  .calib-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}
+  .calib-box{text-align:center;min-width:138px}
+  .calib-box .calib-val{display:block;font-size:2.6rem;font-weight:800;line-height:1.1;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .calib-box label{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+  .calib-box input{width:150px;font-size:2.6rem;font-weight:800;text-align:center;line-height:1.1;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    border:2px solid var(--grey);border-radius:4px;background:var(--bg);color:var(--ink);
+    padding:2px 0;-moz-appearance:textfield;appearance:textfield}
+  .calib-box input::-webkit-outer-spin-button,.calib-box input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .step-btn.small{width:60px;height:60px;font-size:1.6rem;font-weight:800}
+  .calib-eq{text-align:center;margin:12px 0 0;font-size:1.05rem}
+  .calib-eq b{background:var(--yellow);color:#111;padding:2px 10px;border-radius:999px;white-space:nowrap}
+  .calib-reset{display:block;margin:12px auto 0;background:none;border:1px solid var(--grey);
+    color:var(--ink);padding:8px 16px;border-radius:999px;font-size:.92rem}
+  .calib-reset:active{background:var(--yellow);color:#111}
+
+  .masses{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:640px){.masses{grid-template-columns:1fr 1fr}}
+  .mass-btn{background:var(--panel);border:2px solid var(--line);color:var(--ink);
+    padding:14px 8px 12px;text-align:center;border-radius:4px}
+  .mass-btn .model{display:block;font-size:1.08rem;font-weight:800;line-height:1.2;min-height:2.4em}
+  .mass-btn .temp{display:block;font-size:1.5rem;font-weight:800;margin-top:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .mass-btn .sub{display:block;font-size:.82rem;color:var(--muted);margin-top:3px}
+  .mass-btn[aria-pressed="true"]{background:var(--black);color:#fff;border-color:var(--black);
+    box-shadow:inset 0 -6px 0 var(--yellow)}
+  .mass-btn[aria-pressed="true"] .sub{color:#d8d8d8}
+  .mass-btn[aria-pressed="true"] .temp{color:var(--yellow)}
+
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .type-btn{background:var(--panel);border:2px solid var(--line);color:var(--ink);
+    padding:14px 10px 12px;text-align:center;border-radius:4px}
+  .type-btn svg{display:block;margin:0 auto 8px}
+  .type-btn .model{display:block;font-size:1.25rem;font-weight:800}
+  .type-btn .sub{display:block;font-size:.82rem;color:var(--muted);margin-top:3px}
+  .type-btn[aria-pressed="true"]{background:var(--black);color:#fff;border-color:var(--black);
+    box-shadow:inset 0 -6px 0 var(--yellow)}
+  .type-btn[aria-pressed="true"] .sub{color:#d8d8d8}
+  .type-explain{margin:0 0 14px}
+  .counter{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 16px}
+  .counter-row{display:flex;align-items:center;justify-content:center;gap:14px}
+  .step-btn{width:64px;height:64px;border-radius:50%;border:2px solid var(--ink);
+    background:var(--bg);color:var(--ink);font-size:1.9rem;font-weight:700;line-height:1;flex:none}
+  .step-btn:active{background:var(--yellow)}
+  .step-btn:disabled{opacity:.35;cursor:default}
+  .step-btn:disabled:active{background:var(--bg)}
+  .count-box{text-align:center;min-width:118px}
+  .count-box input{width:118px;font-size:3rem;font-weight:800;text-align:center;border:2px solid var(--grey);border-radius:4px;
+    background:var(--bg);color:var(--ink);padding:2px 0;-moz-appearance:textfield;appearance:textfield}
+  .count-box input::-webkit-outer-spin-button,.count-box input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .count-box label{display:block;color:var(--muted);font-size:.9rem;margin-top:-4px}
+  input[type=range]{width:100%;height:44px;accent-color:var(--orange);margin:6px 0 0}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+  .cat{text-align:center;margin:12px 0 0;font-size:1.05rem}
+  .cat b{background:var(--yellow);color:#111;padding:2px 10px;border-radius:999px}
+
+  .result-head{background:var(--grey);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;
+    gap:6px 14px;align-items:baseline;justify-content:space-between}
+  .result-head .title{font-weight:800;font-size:1.15rem;letter-spacing:.02em;text-transform:uppercase}
+  .result-head .meta{font-size:.95rem}
+  .curve-box{background:var(--black);padding:14px 10px 6px}
+  .curve-box svg{display:block;width:100%;height:auto}
+  .group{border:1px solid var(--line);border-top:none}
+  .group h3{margin:0;padding:10px 16px;background:var(--panel);font-size:.95rem;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .row{display:flex;align-items:center;gap:14px;padding:11px 16px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:none}
+  .sym{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;
+    font-size:1.15rem;min-width:64px}
+  .sym sub{font-size:.68em}
+  .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.5rem;
+    font-weight:800;min-width:118px}
+  .val small{font-size:.85rem;font-weight:600;color:var(--muted)}
+  .desc{color:var(--muted);font-size:.95rem;flex:1}
+  .badge{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .badge.adapt{background:var(--yellow);color:#111}
+  .badge.ref{background:var(--ok);color:#fff}
+  @media(max-width:560px){
+    .row{flex-wrap:wrap;gap:4px 12px}
+    .desc{flex-basis:100%;order:4}
+    .val{min-width:0;margin-left:auto;text-align:right}
+  }
+
+  .note{border:1px solid var(--warn-line);background:var(--warn-bg);padding:14px 16px;border-radius:4px;margin:14px 0}
+  .note.alert{border-color:var(--alert-line);background:var(--alert-bg)}
+  .note p{margin:0}
+  .note p+p{margin-top:8px}
+  .note b:first-child{text-transform:uppercase;letter-spacing:.03em}
+
+  ul.check{list-style:none;margin:0;padding:0}
+  ul.check li{padding:10px 0 10px 34px;position:relative;border-bottom:1px solid var(--line)}
+  ul.check li::before{content:"";position:absolute;left:2px;top:14px;width:16px;height:16px;
+    border:2px solid var(--grey);border-radius:3px}
+  ul.check li:last-child{border-bottom:none}
+
+  .sources{color:var(--muted);font-size:.92rem}
+  .sources li{margin:6px 0}
+  a{color:var(--blue)}
+  .sources a{display:inline-block;padding:4px 0}
+
+  .copybar{position:fixed;left:0;right:0;bottom:0;background:var(--black);
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .copybar .inner{max-width:880px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  #copyBtn{flex:1;background:var(--yellow);color:#111;border:none;font-weight:800;font-size:1.1rem;
+    padding:14px 18px;border-radius:4px;min-height:56px}
+  #copyBtn:active{background:var(--orange);color:#fff}
+  #copyMsg{color:#fff;font-size:.95rem;min-width:0}
+  @media(max-width:480px){#copyMsg{display:none}#copyMsg.show{display:block}}
+  .install{background:var(--panel2);border:1px dashed var(--grey);padding:14px 16px;border-radius:4px}
+  .install p{margin:0}
+  .install p+p{margin-top:8px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Maquillage MIYO® Jensen · sur zircone</p>
+    <h1>Programmes de cuisson<span class="dot">.</span></h1>
+    <p>Choisis ton four Ivoclar Programat et son étalonnage, la masse, bridge ou éléments unitaires, et le nombre : le tableau complet à rentrer s’affiche, paramètre par paramètre.</p>
+    <div class="chips">
+      <span class="chip">Base <b>Jensen Europe</b></span>
+      <span class="chip">Finale <b id="finaleChip">720&nbsp;°C</b></span>
+      <span class="chip">Vide <b id="videChip">580 → 720&nbsp;°C</b></span>
+      <span class="chip">Programme <b>deux étapes</b></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="h-four">
+    <h2 id="h-four"><span class="num">1</span> Ton four et son étalonnage</h2>
+    <p class="hint">Les trois modèles n’ont pas tous les mêmes fonctions : l’ouverture et le pré-séchage s’adaptent au modèle choisi.</p>
+    <div class="furnaces" role="group" aria-label="Modèle de four">
+      <button class="furnace" data-furnace="P300" aria-pressed="false">
+        <span class="model">P300</span><span class="sub">pas de CSP confirmé</span>
+      </button>
+      <button class="furnace" data-furnace="P500" aria-pressed="true">
+        <span class="model">P500</span><span class="sub">CSP actif · ton four</span>
+      </button>
+      <button class="furnace" data-furnace="P510" aria-pressed="false">
+        <span class="model">P510</span><span class="sub">infrarouge · pas de CSP</span>
+      </button>
+    </div>
+
+    <div class="calib">
+      <p class="calib-title">Étalonnage de ce four — température finale</p>
+      <p class="hint">Chaque four a son étalonnage : là où un four donne le bon résultat à 720&nbsp;°C, un autre le donnera à 725&nbsp;°C, ou 723. Le champ est pré-rempli avec la température de base du mode choisi : affine-la librement, au degré près, boutons +/− ou saisie directe. Seuls <b>T2</b> et <b>V22</b> prennent cette valeur, tout le reste du programme reste inchangé. L’écart par rapport à la base est mémorisé pour chaque modèle de four sur cet appareil, quand le navigateur l’autorise.</p>
+      <div class="calib-row">
+        <button class="step-btn small" id="calibMinus" aria-label="Température finale moins 1 degré">−</button>
+        <div class="calib-box">
+          <input id="finalTemp" type="number" inputmode="numeric" min="600" max="850" step="1" value="720" aria-label="Température finale en degrés Celsius">
+          <label for="finalTemp" id="calibLabel">température finale du P500 · °C · touche pour saisir</label>
+        </div>
+        <button class="step-btn small" id="calibPlus" aria-label="Température finale plus 1 degré">+</button>
+      </div>
+      <p class="calib-eq" id="calibEq"></p>
+      <button class="calib-reset" id="calibReset">Revenir à la température de base (720&nbsp;°C)</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-masse">
+    <h2 id="h-masse"><span class="num">2</span> La masse</h2>
+    <p class="hint">La masse fixe la température finale de base. En relief, on cuit plus bas pour garder l’effet peau d’orange : seuls T2 et V22 baissent, tout le reste du programme est gardé tel quel. La température finale ci-dessus se recale sur cette base, en gardant l’écart d’étalonnage du four choisi.</p>
+    <div class="masses" role="group" aria-label="Masse MIYO">
+      <button class="mass-btn" data-mass="color" aria-pressed="true">
+        <span class="model">Color / Glaze</span><span class="temp">720&nbsp;°C</span>
+        <span class="sub">finition standard</span>
+      </button>
+      <button class="mass-btn" data-mass="structure" aria-pressed="false">
+        <span class="model">Structure</span><span class="temp">720&nbsp;°C</span>
+        <span class="sub">cuisson standard</span>
+      </button>
+      <button class="mass-btn" data-mass="relief" aria-pressed="false">
+        <span class="model">Structure relief</span><span class="temp">705&nbsp;°C</span>
+        <span class="sub">effet peau d’orange</span>
+      </button>
+      <button class="mass-btn" data-mass="relief2" aria-pressed="false">
+        <span class="model">Relief marqué</span><span class="temp">700&nbsp;°C</span>
+        <span class="sub">relief plus marqué</span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-elem">
+    <h2 id="h-elem"><span class="num">3</span> Bridge ou unitaires, et combien</h2>
+    <p class="hint">Un bridge est une seule masse connectée : plus il a d’éléments, plus on ralentit. Des unitaires sont des pièces séparées : chacune chauffe comme une couronne seule, seul un plateau bien chargé allonge un peu la fermeture et le refroidissement.</p>
+    <div class="types" role="group" aria-label="Type de restauration">
+      <button class="type-btn" data-type="bridge" aria-pressed="true">
+        <svg width="96" height="34" viewBox="0 0 96 34" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M6 12h84M14 12v10a6 6 0 0 0 12 0V12M42 12v10a6 6 0 0 0 12 0V12M70 12v10a6 6 0 0 0 12 0V12"/>
+        </svg>
+        <span class="model">Bridge</span><span class="sub">une pièce connectée</span>
+      </button>
+      <button class="type-btn" data-type="unitaires" aria-pressed="false">
+        <svg width="96" height="34" viewBox="0 0 96 34" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M10 8v14a6 6 0 0 0 12 0V8M10 8h12M42 8v14a6 6 0 0 0 12 0V8M42 8h12M74 8v14a6 6 0 0 0 12 0V8M74 8h12"/>
+        </svg>
+        <span class="model">Éléments unitaires</span><span class="sub">couronnes séparées sur le plateau</span>
+      </button>
+    </div>
+    <div class="counter">
+      <div class="counter-row">
+        <button class="step-btn" id="minus" aria-label="Un de moins">−</button>
+        <div class="count-box">
+          <input id="count" type="number" inputmode="numeric" min="2" max="20" value="12" aria-label="Nombre">
+          <label for="count" id="countLabel">éléments du bridge · touche pour saisir</label>
+        </div>
+        <button class="step-btn" id="plus" aria-label="Un de plus">+</button>
+      </div>
+      <input id="slider" type="range" min="2" max="16" step="1" value="12" aria-label="Nombre, curseur">
+      <div class="scale"><span>1</span><span>4</span><span>8</span><span>12</span><span>16 et +</span></div>
+      <p class="cat" id="catLabel"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-prog">
+    <h2 id="h-prog"><span class="num">4</span> Le programme à rentrer</h2>
+    <p class="hint" id="progHint"></p>
+
+    <div class="result-head">
+      <span class="title" id="resultTitle"></span>
+      <span class="meta" id="resultMeta"></span>
+    </div>
+    <div class="curve-box" aria-hidden="true">
+      <svg id="curve" viewBox="0 0 720 190" role="img"></svg>
+    </div>
+    <div id="table"></div>
+
+    <div class="note alert">
+      <p><b>Erreur 110 — l’ordre compte.</b> Si tu baisses le maintien final, règle d’abord <b>HV</b> (dans la liste des paramètres, touche P deux fois sur le P500), puis <b>H2</b>. Le four refuse HV supérieur à H2.</p>
+    </div>
+    <div class="note" id="massNote"></div>
+    <div class="note" id="furnaceNote"></div>
+    <div class="note">
+      <p><b>Kit Europe ou kit US ?</b> Ce prototype suit le tableau <b>Jensen Europe</b> (finale 720&nbsp;°C, vide dès 580&nbsp;°C). Le workbook américain donne d’autres valeurs (finale 735&nbsp;°C Color / 700&nbsp;°C Structure, vide dès 510&nbsp;°C, séchages plus longs). Vérifie le document livré avec ton kit et ne mélange pas les deux systèmes. Les valeurs fabricant et le calibrage de ton four priment toujours.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-avant">
+    <h2 id="h-avant">Avant de lancer</h2>
+    <ul class="check">
+      <li>Programme <b>deux étapes</b> activé, puis paramètres rentrés dans l’ordre du tableau.</li>
+      <li><b>Étalonnage vérifié</b> pour le four choisi : T2 et V22 à la température finale retenue affichée en haut.</li>
+      <li><b>HV réglé avant H2</b> dès que le maintien final diminue (erreur 110 sinon).</li>
+      <li><b>tL jamais sur off</b> sur un gros bridge : L&nbsp;450 sans tL, c’est un refroidissement libre, pas un refroidissement lent.</li>
+      <li>Après l’ouverture, pièce <b>immobile 10 à 15 minutes</b> sur le plateau, pas d’air comprimé, pas de surface froide.</li>
+      <li>Deuxième cuisson : <b>même programme lent</b>, après refroidissement complet à température ambiante, couche MIYO fine.</li>
+      <li>Relief : couche <b>fine, 0,1 à 0,2&nbsp;mm</b>, même pour l’effet peau d’orange, et refroidissement complet avant de manipuler ou de recuire.</li>
+      <li>Unitaires : pièces <b>espacées sur le plateau</b>, pas en contact — sinon elles se comportent comme une masse connectée.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-install">
+    <h2 id="h-install">Sur ton téléphone</h2>
+    <div class="install">
+      <p><b>iPhone :</b> bouton Partager → « Sur l’écran d’accueil ». <b>Android :</b> menu ⋮ → « Ajouter à l’écran d’accueil ».</p>
+      <p>Prototype web : l’ajout à l’écran d’accueil fonctionne, mais le hors-ligne complet n’est pas garanti dans cette version.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sources">
+    <h2 id="h-sources">D’où viennent les valeurs</h2>
+    <ul class="sources">
+      <li>Montées selon le nombre d’éléments, finale 720&nbsp;°C, vide 580&nbsp;°C, maintien réduit sur grosses pièces : <a href="https://dentdigital.gr/wp-content/uploads/2025/10/MiYO_QSG_V01_0124_EN_web.pdf">Jensen Europe, MIYO Quick Start Guide</a>.</li>
+      <li>Programme deux étapes unitaire (palier 580&nbsp;°C) : <a href="https://2284786.fs1.hubspotusercontent-na1.net/hubfs/2284786/Furnace%20Guides/MiYO%20CS2%20Chairside%20Programming%20Instructions%20-%20r0.pdf">Jensen, programmation MIYO sur Programat CS2</a>.</li>
+      <li>Valeurs US à ne pas mélanger : <a href="https://www.alphabond.com.au/file/177/miyo-workbook-ifu-73309-r5">Jensen, MIYO Workbook (US)</a>.</li>
+      <li>Plages de paramètres Programat : <a href="https://www.ivoclar.com/medias/sys_master/celum-connect2-assets/celum-connect2-assets/hac/he3/10112079298590/programat-ep-5010-resources-Other-documents-Programat-P310-P510-EP-3010-EP-5010-Firing-program-table.pdf">Ivoclar, table des programmes Programat (dont P510)</a>.</li>
+      <li>Cas bridge 12 éléments sur P500 : programme G5 validé sur ton écran le 21 décembre 2026, CSP actif, TSP inactif. Au-delà de 14 éléments, le tableau Jensen Europe s’arrête : les valeurs 15 et + sont une extrapolation prudente, à valider.</li>
+      <li>Distinction bridge / unitaires : le tableau Jensen raisonne en éléments d’une pièce. Pour des unitaires séparées, l’application garde le programme d’une couronne et n’ajoute qu’un effet de charge du plateau (fermeture, palier, refroidissement) quand elles sont nombreuses — adaptation de masse thermique, à valider sur tes cuissons.</li>
+      <li>Masses : en tableau Europe, Color, Glaze et Structure standard cuisent à la même finale, 720&nbsp;°C ; seule la Structure HT (haute fusion) est à 775&nbsp;°C, elle n’est pas proposée ici. Les finales relief 705 et 700&nbsp;°C gardent tout le programme et ne baissent que T2 et V22, dans l’esprit du tableau américain où la Structure des gros cas cuit plus bas que Color et Glaze.</li>
+      <li>Étalonnage : la température finale est un champ libre, pré-rempli avec la base du mode choisi (720, 705 ou 700&nbsp;°C) et ajustable au degré près ; elle ne déplace que T2 et V22, pour retrouver le même résultat d’un four à l’autre. L’écart par rapport à la base est mémorisé par modèle de four dans le navigateur de cet appareil ; sans écart, le programme est exactement celui des tableaux ci-dessus.</li>
+    </ul>
+  </section>
+
+</main>
+
+<div class="copybar">
+  <div class="inner">
+    <button id="copyBtn">Copier le programme</button>
+    <span id="copyMsg" role="status"></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var furnace = "P500";
+  var mass = "color";
+  var type = "bridge";
+  var count = 12;
+
+  var FURNACES = {
+    P300: { label:"Programat P300",
+      opening:{sym:"Ouverture", val:"Standard", desc:"Pas de CSP confirmé sur ce modèle : ouverture standard, jamais rapide."},
+      note:"<p><b>P300 :</b> deux étapes, pré-séchage et HV existent, mais aucun CSP n’est confirmé dans la documentation consultée — ouverture standard. Attention aussi à la montée : sur les anciens P300, le minimum peut être de 30&nbsp;°C/min. Si le four refuse 20 ou 25, mets le minimum accepté et allonge S et le refroidissement plutôt que de forcer.</p>" },
+    P500: { label:"Programat P500",
+      opening:{sym:"CSP", val:"Actif", desc:"Mode d’ouverture CSP choisi : les icônes barrées sont les modes non choisis. TSP inactif (B ≠ 403&nbsp;°C)."},
+      note:"<p><b>P500 :</b> CSP actif, comme sur ton écran, c’est l’ouverture en douceur. Sur l’écran des modes d’ouverture, un seul mode peut être actif : les icônes barrées sont simplement les modes non choisis, ne cherche pas à tout désactiver.</p>" },
+    P510: { label:"Programat P510",
+      opening:{sym:"Ouverture", val:"Rapide : OFF", desc:"Pas de CSP sur le P510. Ouverture rapide désactivée, refroidissement tL / L."},
+      note:"<p><b>P510 :</b> pas de CSP dans la notice, et la caméra infrarouge pilote pré-séchage et fermeture en automatique. Pour rentrer ce programme tel quel, mets l’<b>IRT sur OFF</b> ; sinon le pré-séchage manuel ci-dessus ne s’applique pas. Ouverture rapide sur OFF.</p>" }
+  };
+
+  var MASSES = {
+    color: { label:"Color / Glaze", base:720,
+      note:"<p><b>Color / Glaze :</b> finale de base 720&nbsp;°C en tableau Jensen Europe, avant correction d’étalonnage du four.</p>" },
+    structure: { label:"Structure", base:720,
+      note:"<p><b>Structure :</b> en tableau Europe, même finale que Color et Glaze, 720&nbsp;°C avant correction. La Structure HT (haute fusion, 775&nbsp;°C, vide dès 600&nbsp;°C) n’est pas proposée dans ce choix : ne pas la cuire avec ce programme.</p>" },
+    relief: { label:"Structure relief", base:705,
+      note:"<p><b>Structure relief :</b> base 705&nbsp;°C pour garder le relief peau d’orange au lieu de le lisser. Seuls T2 et V22 baissent, tout le reste du programme est gardé : montée lente, palier 580&nbsp;°C, refroidissement contrôlé et ouverture douce protègent la structure. Couche fine, 0,1 à 0,2&nbsp;mm, refroidissement complet avant de manipuler ou de recuire.</p>" },
+    relief2: { label:"Relief marqué", base:700,
+      note:"<p><b>Relief marqué :</b> base 700&nbsp;°C, pour un relief encore plus présent. Ne descends pas en dessous : la masse serait sous-cuite, mate et mal accrochée. Seuls T2 et V22 baissent, tout le reste du programme est gardé. Couche fine, 0,1 à 0,2&nbsp;mm, refroidissement complet avant de manipuler ou de recuire.</p>" }
+  };
+
+  /* Correction d'étalonnage par modèle de four, mémorisée dans le navigateur. */
+  var CALIB_KEY = "miyo-etalonnage-v1";
+  function clampCorrection(n){
+    n = Math.round(Number(n));
+    if (!isFinite(n)) n = 0;
+    return Math.max(-150, Math.min(150, n));
+  }
+  var corrections = { P300:0, P500:0, P510:0 };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(CALIB_KEY) || "{}");
+    ["P300","P500","P510"].forEach(function(k){
+      if (saved && saved[k] !== undefined) corrections[k] = clampCorrection(saved[k]);
+    });
+  } catch(e) { /* stockage indisponible : correction à 0, réglable pour la session */ }
+  function saveCorrections(){
+    try { window.localStorage.setItem(CALIB_KEY, JSON.stringify(corrections)); } catch(e) {}
+  }
+  function correction(){ return corrections[furnace] || 0; }
+  function signed(n){ return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+
+  function category(n){
+    if (type === "unitaires"){
+      // Pièces séparées : masse d'une couronne, plus un léger effet de charge du plateau.
+      if (n <= 4)  return {key:"u-petit", label:"Masse retenue : une couronne",
+        S:"04:00", predry:"03:00", t:40, t2:45, H:"00:40", H2:"01:00", tL:30,
+        why:"Unitaires séparées : chacune suit le programme d’une couronne seule (montée 40–45&nbsp;°C/min, Jensen Europe), quel que soit leur nombre jusqu’à 4."};
+      if (n <= 8)  return {key:"u-charge", label:"Masse retenue : une couronne + charge légère du plateau",
+        S:"05:00", predry:"04:00", t:40, t2:45, H:"00:50", H2:"01:00", tL:20,
+        why:"5 à 8 unitaires : les rampes restent celles d’une couronne, on allonge seulement un peu la fermeture, le palier et le refroidissement pour la charge du plateau."};
+      if (n <= 14) return {key:"u-charge2", label:"Masse retenue : une couronne + plateau bien chargé",
+        S:"06:00", predry:"04:00", t:35, t2:40, H:"01:00", H2:"01:00", tL:15,
+        why:"9 à 14 unitaires : plateau bien chargé, rampes légèrement ralenties et refroidissement tL&nbsp;15, mais pas les rampes très lentes d’un bridge de même nombre — les pièces ne sont pas connectées. Maintien final gardé à 1&nbsp;min."};
+      return {key:"u-charge3", label:"Masse retenue : une couronne + très gros plateau",
+        S:"07:00", predry:"05:00", t:35, t2:40, H:"01:00", H2:"00:45", tL:15,
+        why:"15 unitaires et plus : fermeture et séchage encore allongés, maintien final légèrement réduit. Extrapolation prudente de l’effet de charge, à valider ; si le plateau est plein, mieux vaut deux cuissons."};
+    }
+    if (n <= 4)  return {key:"petit", label:"Masse retenue : petit bridge — 2 à 4 éléments",
+      S:"04:00", predry:"03:00", t:40, t2:45, H:"00:40", H2:"01:00", tL:30,
+      why:"Montée 45&nbsp;°C/min jusqu’à 4 éléments (Jensen Europe), fermeture 4&nbsp;min."};
+    if (n <= 8)  return {key:"moyen", label:"Masse retenue : bridge moyen — 5 à 8 éléments",
+      S:"06:00", predry:"04:00", t:35, t2:40, H:"01:00", H2:"00:45", tL:15,
+      why:"Montée 35–40&nbsp;°C/min pour 5 à 8 éléments (Jensen Europe), fermeture allongée au-delà de 4 éléments."};
+    if (n <= 14) return {key:"gros", label:"Masse retenue : gros bridge — 9 à 14 éléments",
+      S:"08:00", predry:"07:00", t:20, t2:25, H:"01:30", H2:"00:45", tL:10,
+      why:"Montée 20–25&nbsp;°C/min pour 9 à 14 éléments (Jensen Europe), maintien final réduit, refroidissement contrôlé tL&nbsp;10 jusqu’à L&nbsp;450."};
+    return {key:"tresgros", label:"Masse retenue : très gros bridge — 15 éléments et plus",
+      S:"10:00", predry:"08:00", t:15, t2:20, H:"01:30", H2:"00:30", tL:10,
+      why:"Au-delà de 14 éléments, le tableau Jensen Europe s’arrête : extrapolation prudente (montée encore ralentie, séchage et fermeture allongés), à valider sur un cas non critique."};
+  }
+
+  function program(){
+    var c = category(count);
+    var f = FURNACES[furnace];
+    var m = MASSES[mass];
+    var corr = correction();
+    var finalTemp = m.base + corr;
+    var ref = (furnace === "P500" && type === "bridge" && count === 12 && mass === "color" && corr === 0);
+    var BASE = {S:"04:00", predry:"03:00", t:40, t2:45, H:"00:40", H2:"01:00", tL:30};
+    var tVal = c.t, t2Val = c.t2, tNote = "";
+    if (furnace === "P300" && c.t < 30){
+      tNote = " Cible " + c.t + " : si ton P300 bloque à 30 minimum, rentre 30.";
+    }
+    // Masse Structure sur petit cas : pré-séchage porté à 04:00, comme indiqué jusqu'ici.
+    var predry = (mass !== "color" && c.predry === "03:00") ? "04:00" : c.predry;
+    var finalDesc = "Température finale " + m.label + " retenue pour le " + furnace + " : base " + m.base + "&nbsp;°C" +
+      (corr !== 0 ? ", écart d’étalonnage " + signed(corr) + "&nbsp;°C" : ", sans écart d’étalonnage") +
+      ". Ne pas monter plus haut pour compenser la masse.";
+    var rows = [
+      {group:"Préparation", items:[
+        {sym:"B", val:"450", unit:"°C", desc:"Température d’attente (stand-by)."},
+        {sym:"Pré-séchage", val:"450", unit:"°C · " + predry, desc:"Tête ouverte, avant fermeture." + (predry !== c.predry ? " Porté à 04:00 avec la masse Structure." : (mass === "color" && predry === BASE.predry ? " Passer à 04:00 avec Structure." : "")), adapt:predry!==BASE.predry},
+        {sym:"S", val:c.S, unit:"min:s", desc:"Temps de fermeture de la tête." + (type==="unitaires" && count>4 ? " Allongé pour la charge du plateau." : ""), adapt:c.S!==BASE.S}
+      ]},
+      {group:"Étape 1 — palier d’égalisation", items:[
+        {sym:"t", val:String(tVal), unit:"°C/min", desc:"Montée jusqu’au palier." + tNote, adapt:c.t!==BASE.t},
+        {sym:"T", val:"580", unit:"°C", desc:"Température du palier, début du vide ensuite."},
+        {sym:"H", val:c.H, unit:"min:s", desc: type==="bridge" ? "Maintien au palier : la chaleur traverse toute la masse connectée. Ne pas raccourcir sur gros bridge." : "Maintien au palier : chaque couronne égalise vite, allongé seulement si le plateau est chargé.", adapt:c.H!==BASE.H},
+        {sym:"V<sub>1</sub> / V<sub>2</sub>", val:"0 / 0", unit:"", desc:"Pas de vide pendant l’étape 1."}
+      ]},
+      {group:"Étape 2 — cuisson MIYO", items:[
+        {sym:"t<sub>2</sub>", val:String(t2Val), unit:"°C/min", desc:"Montée finale, sous vide.", adapt:c.t2!==BASE.t2},
+        {sym:"T<sub>2</sub>", val:String(finalTemp), unit:"°C", desc:finalDesc, adapt:finalTemp!==720},
+        {sym:"H<sub>2</sub>", val:c.H2, unit:"min:s", desc: type==="bridge" ? "Maintien final, réduit sur grosses pièces connectées (post-cuisson pendant l’ouverture lente)." : "Maintien final d’une couronne, gardé à 1 min tant que le plateau n’est pas plein.", adapt:c.H2!==BASE.H2},
+        {sym:"HV", val:c.H2, unit:"min:s", desc:"Maintien sous vide = H2. À régler AVANT H2 si tu le baisses.", adapt:c.H2!==BASE.H2},
+        {sym:"V<sub>12</sub>", val:"580", unit:"°C", desc:"Début du vide."},
+        {sym:"V<sub>22</sub>", val:String(finalTemp), unit:"°C", desc:"Fin du vide, à la température finale retenue : même valeur que T2.", adapt:finalTemp!==720}
+      ]},
+      {group:"Refroidissement et ouverture", items:[
+        {sym:"tL", val:String(c.tL), unit:"°C/min", desc: type==="bridge" ? "Gradient de refroidissement contrôlé, four fermé. Jamais sur off sur un gros bridge." : "Gradient de refroidissement contrôlé, four fermé. Ralenti seulement pour la charge du plateau.", adapt:c.tL!==BASE.tL},
+        {sym:"L", val:"450", unit:"°C", desc:"Température d’ouverture de la tête, après la descente contrôlée."},
+        {sym:f.opening.sym, val:f.opening.val, unit:"", desc:f.opening.desc},
+        {sym:"TSP", val:"Inactif", unit:"", desc:"Ne fonctionne qu’avec B = 403&nbsp;°C ; ici B = 450&nbsp;°C."}
+      ]}
+    ];
+    return {c:c, f:f, m:m, corr:corr, finalTemp:finalTemp, ref:ref, rows:rows};
+  }
+
+  function strip(html){ var d=document.createElement("div"); d.innerHTML=html; return d.textContent; }
+
+  function render(){
+    var p = program();
+
+    // Étalonnage : base du mode, finale retenue et écart, toujours affichés.
+    document.getElementById("finalTemp").value = p.finalTemp;
+    document.getElementById("calibLabel").textContent = "température finale du " + furnace + " · °C · touche pour saisir";
+    document.getElementById("calibMinus").disabled = p.finalTemp <= 600;
+    document.getElementById("calibPlus").disabled = p.finalTemp >= 850;
+    document.getElementById("calibEq").innerHTML =
+      "Base " + p.m.label + " <b>" + p.m.base + "&nbsp;°C</b> → finale retenue <b>" + p.finalTemp + "&nbsp;°C</b>" +
+      (p.corr !== 0 ? " (écart d’étalonnage du " + furnace + " : " + signed(p.corr) + "&nbsp;°C)" : " (aucun écart)") +
+      " → T2 et V22";
+    document.getElementById("calibReset").innerHTML =
+      "Revenir à la température de base (" + p.m.base + "&nbsp;°C)";
+    document.getElementById("finaleChip").innerHTML = p.finalTemp + "&nbsp;°C";
+    document.getElementById("videChip").innerHTML = "580 → " + p.finalTemp + "&nbsp;°C";
+
+    document.getElementById("catLabel").innerHTML = "<b>" + p.c.label + "</b>";
+    document.getElementById("countLabel").textContent = type === "bridge"
+      ? "éléments du bridge · touche pour saisir"
+      : "couronnes unitaires sur le plateau · touche pour saisir";
+    document.getElementById("resultTitle").textContent = (type === "bridge"
+      ? "MIYO zircone · Bridge " + count + " éléments"
+      : "MIYO zircone · " + count + (count>1 ? " unitaires" : " unitaire")) + " · " + p.m.label;
+    document.getElementById("resultMeta").textContent = p.f.label +
+      (p.corr !== 0 ? " · étalonnage " + signed(p.corr) + " °C" : "");
+    document.getElementById("progHint").innerHTML = p.c.why +
+      (p.corr !== 0 ? " Finale retenue pour le " + furnace + " : " + p.finalTemp + "&nbsp;°C au lieu de la base " + p.m.base + "&nbsp;°C (écart " + signed(p.corr) + "&nbsp;°C), appliquée à T2 et V22 seulement." : "") +
+      (p.ref ? " <strong>C’est ton programme G5 validé sur le P500.</strong>" : "");
+    document.getElementById("massNote").innerHTML = p.m.note;
+    document.getElementById("furnaceNote").innerHTML = p.f.note;
+
+    var html = "";
+    p.rows.forEach(function(g){
+      html += '<div class="group"><h3>' + g.group + '</h3>';
+      g.items.forEach(function(r){
+        html += '<div class="row"><span class="sym">' + r.sym + '</span>' +
+          '<span class="val">' + r.val + (r.unit ? ' <small>' + r.unit + '</small>' : '') + '</span>' +
+          (r.adapt ? '<span class="badge ' + (p.ref ? 'ref' : 'adapt') + '">' + (p.ref ? 'validé' : 'adapté') + '</span>' : '') +
+          '<span class="desc">' + r.desc + '</span></div>';
+      });
+      html += '</div>';
+    });
+    document.getElementById("table").innerHTML = html;
+    drawCurve(p);
+  }
+
+  function drawCurve(p){
+    // Profil schématique : B 450 -> palier 580 -> finale corrigée -> descente L 450
+    var pts = [[40,120],[150,120],[300,74],[390,74],[520,30],[575,30],[665,120]];
+    var labels = [["B 450",40,142],["S "+p.c.S,95,142],["T 580",300,60],["H "+p.c.H,345,60],
+                  ["T2 "+p.finalTemp,520,18],["H2 "+p.c.H2,575,52],["L 450 · tL "+p.c.tL,640,142]];
+    var d = pts.map(function(pt,i){ return (i?"L":"M")+pt[0]+" "+pt[1]; }).join(" ");
+    var s = '<path d="'+d+'" fill="none" stroke="#f2c200" stroke-width="3.5" stroke-linejoin="round"/>';
+    pts.forEach(function(pt){ s += '<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="4.5" fill="#fff"/>'; });
+    labels.forEach(function(l){
+      s += '<text x="'+l[1]+'" y="'+l[2]+'" fill="#e6e6e6" font-size="16" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">'+l[0]+'</text>';
+    });
+    s += '<text x="150" y="172" fill="#9a9a9a" font-size="14">Profil schématique, durées non proportionnelles</text>';
+    document.getElementById("curve").innerHTML = s;
+  }
+
+  function setCount(n){
+    n = Math.round(Number(n));
+    var min = type === "bridge" ? 2 : 1;
+    if (!isFinite(n)) n = min;
+    count = Math.max(min, Math.min(20, n));
+    document.getElementById("count").value = count;
+    document.getElementById("count").min = min;
+    document.getElementById("slider").min = min;
+    document.getElementById("slider").value = Math.min(16, count);
+    render();
+  }
+
+  function setFinalTemp(n){
+    n = Math.round(Number(n));
+    if (!isFinite(n)) n = MASSES[mass].base;
+    n = Math.max(600, Math.min(850, n));
+    // On mémorise, par modèle de four, l'écart par rapport à la base du mode :
+    // la finale se recale donc sur 720 / 705 / 700 selon la masse choisie.
+    corrections[furnace] = clampCorrection(n - MASSES[mass].base);
+    saveCorrections();
+    render();
+  }
+
+  document.querySelectorAll(".furnace").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      furnace = btn.getAttribute("data-furnace");
+      document.querySelectorAll(".furnace").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      render();
+    });
+  });
+  document.getElementById("calibMinus").addEventListener("click", function(){ setFinalTemp(program().finalTemp - 1); });
+  document.getElementById("calibPlus").addEventListener("click", function(){ setFinalTemp(program().finalTemp + 1); });
+  document.getElementById("finalTemp").addEventListener("change", function(e){ setFinalTemp(e.target.value); });
+  document.getElementById("calibReset").addEventListener("click", function(){ setFinalTemp(MASSES[mass].base); });
+
+  document.querySelectorAll(".mass-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      mass = btn.getAttribute("data-mass");
+      document.querySelectorAll(".mass-btn").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      render();
+    });
+  });
+  document.querySelectorAll(".type-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      type = btn.getAttribute("data-type");
+      document.querySelectorAll(".type-btn").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      setCount(count);
+    });
+  });
+  document.getElementById("minus").addEventListener("click", function(){ setCount(count-1); });
+  document.getElementById("plus").addEventListener("click", function(){ setCount(count+1); });
+  document.getElementById("slider").addEventListener("input", function(e){ setCount(e.target.value); });
+  document.getElementById("count").addEventListener("change", function(e){ setCount(e.target.value); });
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var p = program();
+    var lines = ["MIYO zircone (Jensen Europe) — " + p.f.label + " — " +
+                 (type === "bridge" ? "Bridge " + count + " éléments" : count + " élément(s) unitaire(s)") +
+                 " — " + p.m.label,
+                 "Température finale : base " + p.m.label + " " + p.m.base + " °C, finale retenue pour le " + furnace +
+                 " " + p.finalTemp + " °C (écart d’étalonnage " + signed(p.corr) + " °C) — T2 et V22",
+                 p.c.label, "Programme deux étapes", ""];
+    p.rows.forEach(function(g){
+      lines.push(g.group + " :");
+      g.items.forEach(function(r){
+        lines.push("  " + strip(r.sym) + " = " + r.val + (r.unit ? " " + strip(r.unit) : ""));
+      });
+    });
+    lines.push("", "HV à régler avant H2 (erreur 110). tL jamais sur off sur gros bridge.",
+               "Vérifier kit Europe/US et valeurs fabricant.");
+    var text = lines.join("\n");
+    var msg = document.getElementById("copyMsg");
+    function done(ok){
+      msg.textContent = ok ? "Copié ✓" : "Copie impossible ici";
+      msg.className = "show";
+      setTimeout(function(){ msg.textContent=""; msg.className=""; }, 2600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);}, function(){fallback();});
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e){}
+      document.body.removeChild(ta); done(ok);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
